@@ -3,31 +3,33 @@ import axios from "axios";
 import toast from "react-hot-toast";
 import { useNavigate } from "react-router-dom";
 
-export default function Signup(props) {
+export default function Signup() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const navigate = useNavigate();
 
-  const handleOnSubmit = (e) => {
+  const handleOnSubmit = async (e) => {
     e.preventDefault();
-
     const backendUrl = import.meta.env.VITE_BACKEND_URL;
 
-    axios
-      .post(`${backendUrl}/api/auth/signup/`, {
+    try {
+      await axios.post(`${backendUrl}/api/auth/signup/`, {
         name,
         email,
         password,
-      })
-      .then(() => {
-        toast.success("User registered successfully");
-        setTimeout(() => props.setActivePanel("login"), 1000);
-      })
-      .catch((error) => {
-        console.log(error);
-        toast.error("Error registering user");
       });
+
+      toast.success("User registered successfully");
+
+      // Navigate to login page
+      navigate("/login");
+    } catch (error) {
+      console.log("Signup error:", error.response || error);
+      toast.error(
+        error.response?.data?.message || "Error registering user"
+      );
+    }
   };
 
   return (
@@ -55,6 +57,7 @@ export default function Signup(props) {
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Enter your name"
+            required
             className="p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200"
           />
         </div>
@@ -62,10 +65,11 @@ export default function Signup(props) {
         <div className="flex flex-col">
           <label className="text-gray-700 font-medium mb-1">Email address</label>
           <input
-            type="text"
+            type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="Enter email"
+            required
             className="p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200"
           />
         </div>
@@ -77,6 +81,7 @@ export default function Signup(props) {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             placeholder="Enter your password"
+            required
             className="p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200"
           />
         </div>

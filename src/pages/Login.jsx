@@ -1,41 +1,44 @@
+import React, { useState } from "react";
 import axios from "axios";
-import React from "react";
-import { useState } from "react";
 import toast from "react-hot-toast";
 import { useNavigate } from "react-router-dom";
 
-export default function Login(props) {
+export default function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const navigate = useNavigate();
 
-  function handleOnSubmit(e) {
+  const handleOnSubmit = async (e) => {
     e.preventDefault();
-
     const backendUrl = import.meta.env.VITE_BACKEND_URL;
 
-    axios
-      .post(`${backendUrl}/api/auth/login/`, {
-        email: email,
-        password: password,
-      })
-      .then((res) => {
-        console.log(res);
-        toast.success("Login successful");
-        localStorage.setItem("token", res.data.token);
-        localStorage.setItem("role", res.data.user.role);
-        const user = res.data.user;
-        if (user.role === 1) {
-          setTimeout(() => navigate("/admin"), 1000);
-        } else {
-          setTimeout(() => props.setActivePanel("home"), 1000);
-        }
-      })
-      .catch((error) => {
-        console.log(error);
-        toast.error("Login failed");
+    try {
+      const res = await axios.post(`${backendUrl}/api/auth/login/`, {
+        email,
+        password,
       });
-  }
+
+      toast.success("Login successful");
+
+      // Save token and role
+      localStorage.setItem("token", res.data.token);
+      localStorage.setItem("role", res.data.user.role);
+
+      const user = res.data.user;
+
+      // Navigate based on role
+      if (user.role === 1) {
+        navigate("/admin"); // Admin dashboard
+      } else {
+        navigate("/"); // Normal user homepage
+      }
+    } catch (error) {
+      console.log("Login error:", error.response || error);
+      toast.error(
+        error.response?.data?.message || "Login failed"
+      );
+    }
+  };
 
   return (
     <div
@@ -47,7 +50,10 @@ export default function Login(props) {
     >
       <div className="absolute inset-0 bg-black/40"></div>
 
-      <form className="relative z-10 w-[400px] flex flex-col gap-5 bg-white/90 backdrop-blur-lg p-10 rounded-xl shadow-2xl">
+      <form
+        onSubmit={handleOnSubmit}
+        className="relative z-10 w-[400px] flex flex-col gap-5 bg-white/90 backdrop-blur-lg p-10 rounded-xl shadow-2xl"
+      >
         <h2 className="text-3xl font-bold text-center text-gray-900 mb-4">
           Login
         </h2>
@@ -57,11 +63,12 @@ export default function Login(props) {
             Email address
           </label>
           <input
-            type="text"
+            type="email"
             value={email}
             placeholder="Enter email"
-            className="p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200"
             onChange={(e) => setEmail(e.target.value)}
+            required
+            className="p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200"
           />
         </div>
 
@@ -71,14 +78,14 @@ export default function Login(props) {
             type="password"
             value={password}
             placeholder="Enter your password"
-            className="p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200"
             onChange={(e) => setPassword(e.target.value)}
+            required
+            className="p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200"
           />
         </div>
 
         <button
           type="submit"
-          onClick={handleOnSubmit}
           className="mt-3 bg-blue-600 text-white py-3 rounded-lg font-semibold hover:bg-blue-700 transition-all duration-200 shadow-md"
         >
           Login
